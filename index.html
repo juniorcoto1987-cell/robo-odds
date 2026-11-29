@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Radar Futebol Pro</title>
+<meta name="theme-color" content="#0f172a">
+<style>
+  body { font-family: system-ui, sans-serif; background: #0f172a; color: #f8fafc; margin: 0; padding: 16px; }
+  h1 { font-size: 22px; margin: 0 0 16px; color: #38bdf8; display: flex; align-items: center; gap: 8px; }
+  .card { background: #1e293b; border-radius: 14px; padding: 16px; margin-bottom: 16px; box-shadow: 0 4px 12px rgba(0,0,0,0.3); }
+  .card h2 { font-size: 16px; margin: 0 0 12px; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.5px; }
+  .btn { display: block; width: 100%; padding: 14px; border: none; border-radius: 10px; font-size: 16px; font-weight: bold; cursor: pointer; text-align: center; text-decoration: none; box-sizing: border-box; }
+  .btn-green { background: #10b981; color: #052e16; }
+  .btn-blue { background: #38bdf8; color: #082f49; margin-top: 10px; }
+  label { display: block; font-size: 13px; color: #cbd5e1; margin-top: 10px; }
+  input { width: 100%; padding: 12px; margin-top: 4px; border-radius: 8px; border: 1px solid #334155; background: #0f172a; color: #fff; font-size: 16px; box-sizing: border-box; }
+  .res { margin-top: 14px; padding: 12px; border-radius: 8px; background: #0f172a; font-size: 15px; line-height: 1.5; }
+  .alerta { background: #0f172a; border-left: 4px solid #10b981; padding: 12px; border-radius: 8px; margin-bottom: 10px; white-space: pre-line; font-size: 14px; line-height: 1.4; }
+</style>
+</head>
+<body>
+
+<h1>⚽ Radar Futebol Pro</h1>
+
+<div class="card">
+  <h2>⚡ Controle do Robô na Nuvem</h2>
+  <a class="btn btn-green" href="https://github.com" target="_blank">▶ Abrir Painel & Rodar Agora</a>
+  <button class="btn btn-blue" onclick="carregarAlertas()">🔄 Atualizar Últimos Alertas</button>
+</div>
+
+<div class="card">
+  <h2>🧮 Calculadora de Valor (+EV)</h2>
+  <label>Odd oferecida na casa de aposta:</label>
+  <input type="number" id="odd" step="0.01" placeholder="Ex: 1.85">
+  <label>Probabilidade do Robô (%):</label>
+  <input type="number" id="prob" step="0.1" placeholder="Ex: 65">
+  <label>Valor da sua aposta (R$):</label>
+  <input type="number" id="banca" value="50">
+  <button class="btn btn-green" style="margin-top:14px" onclick="calcular()">Calcular Retorno & Valor</button>
+  <div class="res" id="resultado">Preencha os campos acima para ver se a odd vale a pena.</div>
+</div>
+
+<div class="card">
+  <h2>📡 Últimos Alertas Recebidos</h2>
+  <div id="lista-alertas">Carregando alertas do robô...</div>
+</div>
+
+<script>
+const URL_NTFY = "https://" + "ntfy.sh" + "/jlfmjr1987/json?poll=1&since=24h";
+
+async function carregarAlertas() {
+  const box = document.getElementById("lista-alertas");
+  box.innerHTML = "Buscando...";
+  try {
+    const resp = await fetch(URL_NTFY);
+    const texto = await resp.text();
+    const linhas = texto.trim().split("\n").filter(Boolean).map(l => JSON.parse(l)).filter(m => m.message);
+    if (linhas.length === 0) {
+      box.innerHTML = "<div class='alerta'>Nenhum alerta nas últimas 24h.</div>";
+      return;
+    }
+    box.innerHTML = linhas.reverse().slice(0, 10).map(m => `<div class="alerta">${m.message}</div>`).join("");
+  } catch (e) {
+    box.innerHTML = "<div class='alerta'>Erro ao carregar. Verifique sua internet.</div>";
+  }
+}
+
+function calcular() {
+  const odd = parseFloat(document.getElementById("odd").value);
+  const prob = parseFloat(document.getElementById("prob").value);
+  const banca = parseFloat(document.getElementById("banca").value) || 0;
+  const res = document.getElementById("resultado");
+
+  if (!odd || !prob) {
+    res.innerHTML = "Digite a Odd e a Probabilidade (%).";
+    return;
+  }
+  const oddJusta = (100 / prob).toFixed(2);
+  const retorno = (banca * odd).toFixed(2);
+  const lucro = (retorno - banca).toFixed(2);
+  const ev = (((prob / 100) * odd - 1) * 100).toFixed(1);
+
+  if (ev > 0) {
+    res.innerHTML = `✅ <b>APOSTA DE VALOR (+${ev}%)</b><br>Odd justa seria: <b>${oddJusta}</b> (Casa pagando ${odd})<br>Retorno total: <b>R$ ${retorno}</b> (Lucro: <b>R$ ${lucro}</b>)`;
+  } else {
+    res.innerHTML = `⚠️ <b>SEM VALOR (${ev}%)</b><br>Para valer a pena, a odd precisaria ser maior que <b>${oddJusta}</b>.<br>Retorno se bater: R$ ${retorno}`;
+  }
+}
+
+carregarAlertas();
+</script>
+</body>
+</html>
