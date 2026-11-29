@@ -48,6 +48,10 @@
 </div>
 
 <script>
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js');
+}
+
 const URL_NTFY = "https://" + "ntfy.sh" + "/jlfmjr1987/json?poll=1&since=24h";
 
 async function carregarAlertas() {
@@ -93,4 +97,3 @@ carregarAlertas();
 </script>
 </body>
 </html>
-
