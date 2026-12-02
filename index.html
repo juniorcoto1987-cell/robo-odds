@@ -1,99 +1,264 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Radar Futebol Pro</title>
-<meta name="theme-color" content="#0f172a">
-<link rel="manifest" href="manifest.json">
-<style>
-  body { font-family: system-ui, sans-serif; background: #0f172a; color: #f8fafc; margin: 0; padding: 16px; }
-  h1 { font-size: 22px; margin: 0 0 16px; color: #38bdf8; display: flex; align-items: center; gap: 8px; }
-  .card { background: #1e293b; border-radius: 14px; padding: 16px; margin-bottom: 16px; box-shadow: 0 4px 12px rgba(0,0,0,0.3); }
-  .card h2 { font-size: 16px; margin: 0 0 12px; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.5px; }
-  .btn { display: block; width: 100%; padding: 14px; border: none; border-radius: 10px; font-size: 16px; font-weight: bold; cursor: pointer; text-align: center; text-decoration: none; box-sizing: border-box; }
-  .btn-green { background: #10b981; color: #052e16; }
-  .btn-blue { background: #38bdf8; color: #082f49; margin-top: 10px; }
-  label { display: block; font-size: 13px; color: #cbd5e1; margin-top: 10px; }
-  input { width: 100%; padding: 12px; margin-top: 4px; border-radius: 8px; border: 1px solid #334155; background: #0f172a; color: #fff; font-size: 16px; box-sizing: border-box; }
-  .res { margin-top: 14px; padding: 12px; border-radius: 8px; background: #0f172a; font-size: 15px; line-height: 1.5; }
-  .alerta { background: #0f172a; border-left: 4px solid #10b981; padding: 12px; border-radius: 8px; margin-bottom: 10px; white-space: pre-line; font-size: 14px; line-height: 1.4; }
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Radar Odds • Top 5 x Z-5</title>
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#0b0d10" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: #07080a; color: #fff; padding: 14px; max-width: 540px; margin: 0 auto; }
+    
+    header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; padding: 4px 2px; }
+    header h1 { font-size: 18px; font-weight: 800; letter-spacing: 0.5px; color: #f1f5f9; }
+    .badge-live { background: #16a34a22; border: 1px solid #22c55e; color: #4ade80; font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 99px; }
+
+    .card {
+      background: radial-gradient(circle at 50% 45%, #24140e 0%, #101216 65%, #0c0e11 100%);
+      border: 1px solid #232730;
+      border-radius: 22px;
+      padding: 16px;
+      margin-bottom: 16px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.6);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .card.destaque {
+      border: 1.5px solid #22c55e;
+      box-shadow: 0 0 22px rgba(34, 197, 94, 0.22), inset 0 0 18px rgba(249, 115, 22, 0.12);
+    }
+
+    .card-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; gap: 8px; }
+    .liga { font-size: 12px; font-weight: 700; color: #cbd5e1; letter-spacing: 0.6px; text-transform: uppercase; display: flex; align-items: center; gap: 6px; }
+    .hora-tag { font-size: 11px; color: #94a3b8; font-weight: 600; margin-top: 2px; }
+
+    .top-badges { display: flex; align-items: center; gap: 8px; }
+    .seta-topo { color: #22c55e; font-size: 20px; font-weight: 900; text-shadow: 0 0 10px #22c55e; }
+    .pill-gols {
+      background: linear-gradient(90deg, #f97316, #fb7185);
+      color: #111;
+      font-weight: 800;
+      font-size: 11px;
+      padding: 6px 12px;
+      border-radius: 99px;
+      box-shadow: 0 0 14px rgba(249, 115, 22, 0.45);
+      white-space: nowrap;
+    }
+
+    .middle-grid {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 8px;
+      margin: 8px 0 14px;
+    }
+
+    .team-col { display: flex; flex-direction: column; gap: 8px; }
+    .team-col.left { align-items: flex-start; }
+    .team-col.right { align-items: flex-end; }
+
+    .dots { display: flex; gap: 6px; padding: 0 6px; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; }
+    .dot.V { background: #22c55e; box-shadow: 0 0 6px #22c55e88; }
+    .dot.E { background: #facc15; box-shadow: 0 0 6px #facc1588; }
+    .dot.D { background: #ef4444; box-shadow: 0 0 6px #ef444488; }
+
+    .team-pill {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-radius: 99px;
+      padding: 4px;
+      width: 100%;
+      max-width: 175px;
+    }
+    .team-pill.casa { background: #ffffff; color: #0f172a; padding-left: 12px; }
+    .team-pill.fora { background: #1e2229; color: #f8fafc; padding-right: 12px; border: 1px solid #2e3440; }
+
+    .team-name { font-size: 13px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 92px; }
+    .pos-badge {
+      font-size: 11px; font-weight: 800; padding: 2px 6px; border-radius: 99px; margin: 0 4px;
+    }
+    .pos-top { background: #eab308; color: #111; }
+    .pos-z { background: #334155; color: #e2e8f0; }
+
+    .goal-circle {
+      background: #22c55e;
+      color: #052e16;
+      font-weight: 900;
+      font-size: 13px;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 12px rgba(34, 197, 94, 0.5);
+      flex-shrink: 0;
+    }
+
+    .center-vs { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+    .total-gols-pill {
+      background: #22c55e;
+      color: #052e16;
+      font-weight: 900;
+      font-size: 15px;
+      padding: 4px 14px;
+      border-radius: 99px;
+      box-shadow: 0 0 16px rgba(34, 197, 94, 0.7);
+    }
+    .vs-text { font-size: 22px; font-weight: 900; color: #f8fafc; letter-spacing: 1px; }
+
+    .probs-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 4px 6px 12px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .prob-win-casa { color: #4ade80; }
+    .prob-draw { color: #cbd5e1; }
+    .prob-win-fora { color: #e2e8f0; }
+
+    .corners-bar {
+      background: #171a21;
+      border: 1px solid #262b36;
+      border-radius: 14px;
+      padding: 10px 14px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #cbd5e1;
+    }
+    .canto-num-casa { color: #38bdf8; font-weight: 900; font-size: 15px; }
+    .canto-num-fora { color: #fb923c; font-weight: 900; font-size: 15px; }
+    .seta-verde { color: #22c55e; font-weight: 900; font-size: 14px; }
+    .min-pill {
+      background: #ffffff;
+      color: #0f172a;
+      font-weight: 900;
+      padding: 4px 12px;
+      border-radius: 99px;
+      font-size: 13px;
+    }
+
+    .vazio { text-align: center; color: #94a3b8; padding: 40px 16px; background: #111318; border-radius: 18px; border: 1px dashed #2a2f3a; }
+  </style>
 </head>
 <body>
+  <header>
+    <h1>⚽ RADAR TOP 5 × Z-5</h1>
+    <span class="badge-live" id="contador">Carregando...</span>
+  </header>
 
-<h1>⚽ Radar Futebol Pro</h1>
+  <div id="lista-jogos"></div>
 
-<div class="card">
-  <h2>⚡ Controle do Robô na Nuvem</h2>
-  <a class="btn btn-green" href="https://github.com" target="_blank">▶ Abrir Painel & Rodar Agora</a>
-  <button class="btn btn-blue" onclick="carregarAlertas()">🔄 Atualizar Últimos Alertas</button>
-</div>
-
-<div class="card">
-  <h2>🧮 Calculadora de Valor (+EV)</h2>
-  <label>Odd oferecida na casa de aposta:</label>
-  <input type="number" id="odd" step="0.01" placeholder="Ex: 1.85">
-  <label>Probabilidade do Robô (%):</label>
-  <input type="number" id="prob" step="0.1" placeholder="Ex: 65">
-  <label>Valor da sua aposta (R$):</label>
-  <input type="number" id="banca" value="50">
-  <button class="btn btn-green" style="margin-top:14px" onclick="calcular()">Calcular Retorno & Valor</button>
-  <div class="res" id="resultado">Preencha os campos acima para ver se a odd vale a pena.</div>
-</div>
-
-<div class="card">
-  <h2>📡 Últimos Alertas Recebidos</h2>
-  <div id="lista-alertas">Carregando alertas do robô...</div>
-</div>
-
-<script>
-if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('sw.js');
-}
-
-const URL_NTFY = "https://" + "ntfy.sh" + "/jlfmjr1987/json?poll=1&since=24h";
-
-async function carregarAlertas() {
-  const box = document.getElementById("lista-alertas");
-  box.innerHTML = "Buscando...";
-  try {
-    const resp = await fetch(URL_NTFY);
-    const texto = await resp.text();
-    const linhas = texto.trim().split("\n").filter(Boolean).map(l => JSON.parse(l)).filter(m => m.message);
-    if (linhas.length === 0) {
-      box.innerHTML = "<div class='alerta'>Nenhum alerta nas últimas 24h.</div>";
-      return;
+  <script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js').catch(() => {});
     }
-    box.innerHTML = linhas.reverse().slice(0, 10).map(m => `<div class="alerta">${m.message}</div>`).join("");
-  } catch (e) {
-    box.innerHTML = "<div class='alerta'>Erro ao carregar. Verifique sua internet.</div>";
-  }
-}
 
-function calcular() {
-  const odd = parseFloat(document.getElementById("odd").value);
-  const prob = parseFloat(document.getElementById("prob").value);
-  const banca = parseFloat(document.getElementById("banca").value) || 0;
-  const res = document.getElementById("resultado");
+    function formatarHoraLocal(isoString) {
+      const d = new Date(isoString);
+      return d.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+    }
 
-  if (!odd || !prob) {
-    res.innerHTML = "Digite a Odd e a Probabilidade (%).";
-    return;
-  }
-  const oddJusta = (100 / prob).toFixed(2);
-  const retorno = (banca * odd).toFixed(2);
-  const lucro = (retorno - banca).toFixed(2);
-  const ev = (((prob / 100) * odd - 1) * 100).toFixed(1);
+    function renderizarBolinhas(forma) {
+      return (forma || ['E','E','E','E','E']).map(r => `<span class="dot ${r}"></span>`).join('');
+    }
 
-  if (ev > 0) {
-    res.innerHTML = `✅ <b>APOSTA DE VALOR (+${ev}%)</b><br>Odd justa seria: <b>${oddJusta}</b> (Casa pagando ${odd})<br>Retorno total: <b>R$ ${retorno}</b> (Lucro: <b>R$ ${lucro}</b>)`;
-  } else {
-    res.innerHTML = `⚠️ <b>SEM VALOR (${ev}%)</b><br>Para valer a pena, a odd precisaria ser maior que <b>${oddJusta}</b>.<br>Retorno se bater: R$ ${retorno}`;
-  }
-}
+    async function carregarJogos() {
+      const container = document.getElementById('lista-jogos');
+      const contador = document.getElementById('contador');
 
-carregarAlertas();
-</script>
+      try {
+        const resp = await fetch('dados.json?t=' + Date.now());
+        if (!resp.ok) throw new Error('Sem dados ainda');
+        const dados = await resp.json();
+        const agora = new Date();
+
+        const ativos = (dados.jogos || []).filter(j => new Date(j.data_iso) > agora);
+
+        contador.textContent = `${ativos.length} jogo(s) ativo(s)`;
+
+        if (ativos.length === 0) {
+          container.innerHTML = `<div class="vazio">Nenhum confronto Top 5 × Últimos 5 disponível antes do início das partidas no momento.</div>`;
+          return;
+        }
+
+        container.innerHTML = ativos.map(j => {
+          const setaGC = j.seta_gol_casa ? '<span class="seta-verde">↗</span>' : '';
+          const setaGF = j.seta_gol_fora ? '<span class="seta-verde">↗</span>' : '';
+          const setaCC = j.seta_canto_casa ? '<span class="seta-verde">↗</span>' : '';
+          const setaCF = j.seta_canto_fora ? '<span class="seta-verde">↗</span>' : '';
+
+          return `
+            <div class="card ${j.destaque ? 'destaque' : ''}">
+              <div class="card-top">
+                <div>
+                  <div class="liga">⚽ ${j.liga}</div>
+                  <div class="hora-tag">🕒 Início: ${formatarHoraLocal(j.data_iso)}</div>
+                </div>
+                <div class="top-badges">
+                  ${j.destaque ? '<span class="seta-topo">↑</span>' : ''}
+                  <span class="pill-gols">🔥 ${j.selo_gols}</span>
+                </div>
+              </div>
+
+              <div class="middle-grid">
+                <div class="team-col left">
+                  <div class="dots">${renderizarBolinhas(j.forma_casa)}</div>
+                  <div class="team-pill casa">
+                    <span class="team-name">${j.casa}</span>
+                    <span class="pos-badge ${j.pos_casa <= 5 ? 'pos-top' : 'pos-z'}">${j.pos_casa}º</span>
+                    <div class="goal-circle">${j.gols_casa.toFixed(1)}${setaGC}</div>
+                  </div>
+                </div>
+
+                <div class="center-vs">
+                  <div class="total-gols-pill">${j.total_gols.toFixed(1)}</div>
+                  <div class="vs-text">VS</div>
+                </div>
+
+                <div class="team-col right">
+                  <div class="dots">${renderizarBolinhas(j.forma_fora)}</div>
+                  <div class="team-pill fora">
+                    <div class="goal-circle">${j.gols_fora.toFixed(1)}${setaGF}</div>
+                    <span class="pos-badge ${j.pos_fora <= 5 ? 'pos-top' : 'pos-z'}">${j.pos_fora}º</span>
+                    <span class="team-name">${j.fora}</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="probs-row">
+                <span class="prob-win-casa">${j.prob_casa}% Vitória</span>
+                <span class="prob-draw">Empate ${j.prob_empate}%</span>
+                <span class="prob-win-fora">${j.prob_fora}% Vitória</span>
+              </div>
+
+              <div class="corners-bar">
+                <span>Escanteios:</span>
+                <span class="canto-num-casa">${j.cantos_casa} ${setaCC}</span>
+                <span class="min-pill">Mín: ${j.min_cantos.toFixed(1)}</span>
+                <span class="canto-num-fora">${j.cantos_fora} ${setaCF}</span>
+              </div>
+            </div>
+          `;
+        }).join('');
+      } catch (e) {
+        contador.textContent = 'Aguardando 1ª varredura';
+        container.innerHTML = `<div class="vazio">Rode o robô uma vez na aba Actions para gerar os primeiros jogos.</div>`;
+      }
+    }
+
+    carregarJogos();
+    setInterval(carregarJogos, 60000);
+  </script>
 </body>
 </html>
