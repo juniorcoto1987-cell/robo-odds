@@ -192,3 +192,8 @@ def executar():
                     novos.append(eid)
 
     jogos.sort(key=lambda x: x["data_iso"])
+salvar_json("dados.json", {"atualizado_em": agora.isoformat(), "jogos": jogos})
+salvar_json("notificados.json", novos[-500:])
+print(f"Concluído: {len(jogos)} jogo(s) salvo(s).")
+if name == "main":
+executar()
