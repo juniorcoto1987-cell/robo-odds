@@ -195,5 +195,6 @@ def executar():
 salvar_json("dados.json", {"atualizado_em": agora.isoformat(), "jogos": jogos})
 salvar_json("notificados.json", novos[-500:])
 print(f"Concluído: {len(jogos)} jogo(s) salvo(s).")
-if name == "main":
-executar()
+if __name__ == "__main__":
+    executar()
+
