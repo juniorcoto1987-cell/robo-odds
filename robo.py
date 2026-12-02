@@ -10,9 +10,6 @@ BASE_NTFY = "https://ntfy.sh"
 ESPN_BASE = "https://site." + "api." + "espn.com" + "/apis/site/v2/sports/soccer"
 ESPN_V2 = "https://site." + "api." + "espn.com" + "/apis/v2/sports/soccer"
 
-
-
-
 LIGAS = {
     "bra.1": "BRASIL • BRASILEIRÃO A",
     "bra.2": "BRASIL • BRASILEIRÃO B",
@@ -71,7 +68,6 @@ def calcular_probabilidades(media_c, media_f):
 
 
 def calcular_mm_escanteios(cantos_c, cantos_f):
-    """Calcula a média do jogo arredondada para a linha mínima segura MM,5."""
     media_jogo = (float(cantos_c) + float(cantos_f)) / 2.0
     base_int = max(3, int(math.floor(media_jogo)))
     return round(base_int + 0.5, 1)
@@ -126,7 +122,6 @@ def obter_tabela(slug):
 
 
 def obter_ultimos_5_e_escanteios(slug, team_id):
-    """Busca os últimos 5 jogos na liga, forma (V/E/D), média de gols e escanteios."""
     url = f"{ESPN_BASE}/{slug}/teams/{team_id}/schedule"
     forma = []
     gols_5 = []
@@ -182,7 +177,6 @@ def obter_ultimos_5_e_escanteios(slug, team_id):
 
 
 def checar_impacto_escalacao(slug, event_id, id_casa, id_fora):
-    """Verifica se craques ou atacantes estão escalados para elevar projeção e seta verde."""
     url = f"{ESPN_BASE}/{slug}/summary?event={event_id}"
     seta_gol_casa = False
     seta_gol_fora = False
@@ -227,7 +221,6 @@ def checar_impacto_escalacao(slug, event_id, id_casa, id_fora):
 
 
 def enviar_notificacao_ntfy(jogo):
-    """Envia alerta push para o aplicativo ntfy no tópico jlfmjr1987."""
     try:
         titulo = f"{jogo['casa']} ({jogo['pos_casa']}º) x {jogo['fora']} ({jogo['pos_fora']}º)"
         corpo = (
@@ -263,14 +256,15 @@ def executar():
     jogos_selecionados = []
 
     for slug, nome_liga in LIGAS.items():
-tabela = obter_tabela(slug)
-if not tabela:
-continue
-for dt_str in datas_busca:
-url_jogos = f"{ESPN_BASE}/{slug}/scoreboard?dates={dt_str}"
-try:
-rj = requests.get(url_jogos, timeout=12)
-if rj.status_code != 200:
+        tabela = obter_tabela(slug)
+        if not tabela:
+            continue
+
+        for dt_str in datas_busca:
+            url_jogos = f"{ESPN_BASE}/{slug}/scoreboard?dates={dt_str}"
+            try:
+                rj = requests.get(url_jogos, timeout=12)
+                if rj.status_code != 200:
 continue
 eventos = rj.json().get("events", [])
 except Exception:
@@ -279,3 +273,78 @@ for ev in eventos:
 comp = ev.get("competitions", [{}])[0]
 status_state = comp.get("status", {}).get("type", {}).get("state", "")
 if status_state != "pre":
+continue
+data_iso = ev.get("date", "")
+try:
+dt_jogo = datetime.fromisoformat(data_iso.replace("Z", "+00:00"))
+if dt_jogo < agora_utc or dt_jogo > limite_utc:
+continue
+except Exception:
+continue
+competitors = comp.get("competitors", [])
+casa_obj = next((c for c in competitors if c.get("homeAway") == "home"), None)
+fora_obj = next((c for c in competitors if c.get("homeAway") == "away"), None)
+if not casa_obj or not fora_obj:
+continue
+id_casa = str(casa_obj.get("id"))
+id_fora = str(fora_obj.get("id"))
+if id_casa not in tabela or id_fora not in tabela:
+continue
+info_c = tabela[id_casa]
+info_f = tabela[id_fora]
+pos_c = info_c["pos"]
+pos_f = info_f["pos"]
+total_times = info_c["total"]
+top5_contra_z5 = (pos_c <= 5 and pos_f >= max(6, total_times - 4)) or (
+pos_f <= 5 and pos_c >= max(6, total_times - 4)
+)
+if not top5_contra_z5:
+continue
+forma_c, g5_c, cantos_c = obter_ultimos_5_e_escanteios(slug, id_casa)
+forma_f, g5_f, cantos_f = obter_ultimos_5_e_escanteios(slug, id_fora)
+ev_id = str(ev.get("id"))
+sg_c, sg_f, sc_c, sc_f, bonus_c, bonus_f = checar_impacto_escalacao(
+slug, ev_id, id_casa, id_fora
+)
+media_c = round((info_c["gp_media"] * 0.5) + (info_f["gc_media"] * 0.3) + (g5_c * 0.2) + bonus_c, 1)
+media_f = round((info_f["gp_media"] * 0.5) + (info_c["gc_media"] * 0.3) + (g5_f * 0.2) + bonus_f, 1)
+media_c = max(0.4, min(3.5, media_c))
+media_f = max(0.4, min(3.5, media_f))
+total_gols = round(media_c + media_f, 1)
+prob_c, prob_e, prob_f = calcular_probabilidades(media_c, media_f)
+min_cantos = calcular_mm_escanteios(cantos_c, cantos_f)
+destaque = total_gols >= 2.5 or prob_c >= 65 or prob_f >= 65
+jogo_dict = {
+"id": ev_id,
+"liga": nome_liga,
+"data_iso": data_iso,
+"casa": info_c["nome"],
+"fora": info_f["nome"],
+"pos_casa": pos_c,
+"pos_fora": pos_f,
+"forma_casa": forma_c,
+"forma_fora": forma_f,
+"gols_casa": media_c,
+"gols_fora": media_f,
+"total_gols": total_gols,
+"selo_gols": "MÉDIA > 2.5 GOLS" if total_gols >= 2.5 else "MÉDIA > 1.5 GOLS",
+"prob_casa": prob_c,
+"prob_empate": prob_e,
+"prob_fora": prob_f,
+"cantos_casa": int(round(cantos_c)),
+"cantos_fora": int(round(cantos_f)),
+"min_cantos": min_cantos,
+"seta_gol_casa": sg_c,
+"seta_gol_fora": sg_f,
+"seta_canto_casa": sc_c,
+"seta_canto_fora": sc_f,
+"destaque": destaque,
+}
+jogos_selecionados.append(jogo_dict)
+if ev_id not in novos_notificados:
+enviar_notificacao_ntfy(jogo_dict)
+novos_notificados.append(ev_id)
+jogos_selecionados.sort(key=lambda x: x["data_iso"])
+salvar_json("dados.json", {"atualizado_em": agora_utc.isoformat(), "jogos": jogos_selecionados})
+salvar_json("notificados.json", novos_notificados[-500:])
+print(f"Concluído: {len(jogos_selecionados)} jogo(s) salvo(s) em dados.json.")
